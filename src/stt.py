@@ -36,9 +36,9 @@ class TranscriptionPipeline:
         self.channels = 1
         
         # Dynamic VAD buffering logic
-        self.min_chunk_duration = 1.0     # min seconds before a cut can happen
-        self.max_chunk_duration = 8.0     # absolute max seconds before forced flush
-        self.silence_duration = 0.6       # seconds of trailing silence to flush
+        self.min_chunk_duration = 0.4     # min seconds before a cut can happen
+        self.max_chunk_duration = 5.0     # absolute max seconds before forced flush
+        self.silence_duration = 0.2       # seconds of trailing silence to flush
         self.silence_threshold = 300.0    # RMS int16 amplitude to be considered speech
         
         self.audio_buffer = []

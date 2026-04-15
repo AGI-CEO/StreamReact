@@ -63,16 +63,16 @@ async def process_transcription(text: str, settings: Settings) -> bool:
         blueprint = blueprint_result.blueprint
         dist = blueprint_result.similarity_score
         
-        gif_url = await get_gif_url(blueprint.giphy_tag or emotion, settings)
-        if not gif_url:
-            logger.error("Failed to fetch GIF from Giphy")
-            return False
+        gif_task = asyncio.create_task(get_gif_url(blueprint.giphy_tag or emotion, settings))
 
         # Stage 3: Routing based on Semantic Distance Threshold
         if dist < settings.vector_distance_threshold:
             # Cache HIT!
             logger.info(f"Hit! Reusing {blueprint.id} Context match ($dist={dist:.2f})")
-            sfx_path = await get_cached_sfx(blueprint.id, blueprint.sfx_prompt, settings)
+            sfx_task = asyncio.create_task(get_cached_sfx(blueprint.id, blueprint.sfx_prompt, settings))
+            
+            gif_url, sfx_path = await asyncio.gather(gif_task, sfx_task)
+            
             if sfx_path:
                 await fire_reaction(
                     gif_url, sfx_path.name, settings.reaction_display_duration, emotion, settings
@@ -80,6 +80,8 @@ async def process_transcription(text: str, settings: Settings) -> bool:
         else:
             # Cache MISS! New unfamiliar context detected!
             logger.info(f"Miss! Unfamiliar Context ($dist={dist:.2f}). Triggering Self-Improvement Loop!")
+            
+            gif_url = await gif_task
             
             # Fire GIF instantly so the streamer still gets a visual reaction on OBS
             await fire_reaction(

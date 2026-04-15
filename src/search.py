@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from typing import Optional
 from google import genai
@@ -34,9 +35,10 @@ async def get_blueprint(emotion: str, transcript: str, settings: Settings) -> Op
         tpuf = Turbopuffer(api_key=settings.turbopuffer_api_key, region="gcp-us-central1")
         ns = tpuf.namespace("streamreact-blueprints")
 
-        query_vec = embed_query(transcript, settings)
+        query_vec = await asyncio.to_thread(embed_query, transcript, settings)
 
-        results = ns.query(
+        results = await asyncio.to_thread(
+            ns.query,
             rank_by=("vector", "ANN", query_vec),
             top_k=1,
             filters=["emotion", "Eq", emotion],
@@ -82,7 +84,7 @@ async def upsert_new_reaction(blueprint: ReactionBlueprint, settings: Settings) 
         ns = tpuf.namespace("streamreact-blueprints")
         
         # We embed the original spoken context (transcript) so we can match it next time!
-        vector = embed_query(blueprint.context, settings)
+        vector = await asyncio.to_thread(embed_query, blueprint.context, settings)
         
         payload = {
             "id": blueprint.id,
@@ -95,7 +97,7 @@ async def upsert_new_reaction(blueprint: ReactionBlueprint, settings: Settings) 
             "gaming_genre": blueprint.gaming_genre
         }
         
-        ns.write(upsert_rows=[payload], distance_metric="cosine_distance")
+        await asyncio.to_thread(ns.write, upsert_rows=[payload], distance_metric="cosine_distance")
         logger.info(f"Successfully upserted new self-improved blueprint: {blueprint.id}")
         return True
     except Exception as e:
