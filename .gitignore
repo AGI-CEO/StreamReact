@@ -1,0 +1,21 @@
+.env
+*.env.local
+__pycache__/
+*.pyc
+.venv/
+sfx_cache/*.mp3
+*.db
+.idea/
+.vscode/
+
+# Proprietary Agentic Workflow Data
+agents/
+workflow/
+.gemini/
+GEMINI.md
+improvement_plan.md
+prd.md
+run_build.bat
+run_build.ps1
+specs/
+sfx_cache/ 

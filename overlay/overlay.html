@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamReact Overlay</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: rgba(0, 0, 0, 0) !important;
+            overflow: hidden;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-weight: bold;
+        }
+
+        #reaction-container {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            pointer-events: none;
+        }
+
+        #emotion-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            font-size: 1.2rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.3s ease;
+        }
+
+        #reaction-gif {
+            max-width: 300px;
+            border-radius: 16px;
+            border: 4px solid white;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            opacity: 0;
+            transform: scale(0.5);
+            display: none;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes popOut {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0.5); opacity: 0; }
+        }
+
+        .show-gif {
+            display: block !important;
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        .hide-gif {
+            animation: popOut 0.3s ease-in forwards;
+        }
+
+        .show-badge {
+            opacity: 1 !important;
+            transform: translateY(0) !important;
+        }
+
+        /* Emotion Colors */
+        .badge-joke { background-color: #FFD700; color: #000; } /* Gold */
+        .badge-hype { background-color: #32CD32; } /* Lime */
+        .badge-rage { background-color: #FF0000; } /* Red */
+        .badge-cringe { background-color: #FFA500; } /* Orange */
+        .badge-wholesome { background-color: #FF69B4; } /* Pink */
+        .badge-sarcastic { background-color: #00FFFF; color: #000; } /* Cyan */
+        .badge-shocked { background-color: #8A2BE2; } /* Purple */
+        .badge-sus { background-color: #FFFF00; color: #000; } /* Yellow */
+        .badge-sad { background-color: #4682B4; } /* Steel Blue */
+        .badge-neutral { background-color: #808080; } /* Gray */
+
+    </style>
+</head>
+<body>
+    <div id="reaction-container">
+        <div id="emotion-badge">JOKE</div>
+        <img id="reaction-gif" src="" alt="reaction">
+    </div>
+    <audio id="sfx-player"></audio>
+
+    <script>
+        const gif = document.getElementById('reaction-gif');
+        const badge = document.getElementById('emotion-badge');
+        const sfx = document.getElementById('sfx-player');
+        const container = document.getElementById('reaction-container');
+
+        let ws;
+        let hideTimeout;
+
+        function connect() {
+            ws = new WebSocket('ws://localhost:8765');
+
+            ws.onopen = () => {
+                console.log('Connected to StreamReact WebSocket');
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                console.log('Reaction received:', data);
+                displayReaction(data);
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected. Retrying in 3 seconds...');
+                setTimeout(connect, 3000);
+            };
+
+            ws.onerror = (err) => {
+                console.error('WebSocket error:', err);
+                ws.close();
+            };
+        }
+
+        function displayReaction(data) {
+            const { gif_url, sfx_url, duration, emotion } = data;
+
+            // Clear previous timeout if any
+            if (hideTimeout) clearTimeout(hideTimeout);
+
+            // Set content
+            gif.src = gif_url;
+            badge.innerText = emotion.toUpperCase();
+            sfx.src = sfx_url;
+
+            // Set badge color
+            badge.className = '';
+            badge.classList.add(`badge-${emotion.toLowerCase()}`);
+
+            // Show elements
+            gif.classList.remove('hide-gif');
+            gif.classList.add('show-gif');
+            badge.classList.add('show-badge');
+
+            // Play SFX
+            sfx.play().catch(e => console.error('SFX play failed:', e));
+
+            // Auto-hide
+            hideTimeout = setTimeout(() => {
+                gif.classList.remove('show-gif');
+                gif.classList.add('hide-gif');
+                badge.classList.remove('show-badge');
+                
+                // Fully hide display after animation
+                setTimeout(() => {
+                    if (gif.classList.contains('hide-gif')) {
+                        gif.style.display = 'none';
+                    }
+                }, 300);
+            }, duration * 1000);
+        }
+
+        // Start connection
+        connect();
+    </script>
+</body>
+</html>

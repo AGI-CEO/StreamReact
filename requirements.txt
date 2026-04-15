@@ -1,0 +1,32 @@
+# StreamReact Dependencies
+
+# STT - Speech to Text
+faster-whisper>=1.0.0
+sounddevice>=0.4.6
+numpy>=1.24.0
+
+# LLM - Emotion Classification + Embeddings (Google AI / Gemini)
+google-genai>=0.1.0
+
+# Vector Search
+turbopuffer>=1.21.0
+
+# Sound Effects
+elevenlabs>=1.0.0
+
+# GIF Search
+requests>=2.31.0
+
+# WebSocket + HTTP Server
+websockets>=12.0
+aiohttp>=3.9.0
+aiofiles>=23.2.0
+
+# Configuration
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.23.0
